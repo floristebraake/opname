@@ -85,6 +85,19 @@ dt{color:var(--soft)}dd{margin:0}
 .tl li{display:grid;grid-template-columns:24px 1fr;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}
 .tl li:first-child{border-top:0}
 .tl .nr{color:var(--soft);font-size:13px;margin-right:6px}
+.cb{width:30px;height:30px;border:2px solid var(--navy);border-radius:5px;background:var(--bg);margin:-4px 0 0 -4px;padding:0;cursor:pointer;position:relative}
+.cb.on{background:var(--navy)}
+.cb.on::after{content:"";position:absolute;left:8px;top:3px;width:8px;height:15px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.tk li{grid-template-columns:34px 1fr}
+.meta{display:block;color:var(--soft);font-size:13px;margin-top:3px}
+.more{display:block;background:none;border:0;color:var(--navy);font:600 13px Inter,sans-serif;padding:8px 0 0;cursor:pointer;text-decoration:underline}
+.pan{display:grid;gap:8px;margin-top:8px}
+.pan textarea{font:16px Inter,sans-serif;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.fl{font-size:14px;color:var(--soft)}
+.fl input{display:block;margin-top:4px;font-size:14px}
+.save{justify-self:start;background:#2b385b;color:#fff;border:0;border-radius:6px;padding:10px 16px;font:600 15px Inter,sans-serif;min-height:44px}
+.msg{font-size:13px;color:var(--soft)}
+.msg.err{color:var(--red)}
 .miss{border-left:4px solid var(--navy);background:var(--panel);padding:10px 12px;border-radius:4px;margin:10px 0}
 [hidden]{display:none!important}
 body.locked section{display:none}
@@ -178,7 +191,7 @@ function prep(){
  document.getElementById("prep").innerHTML=PREP.filter(x=>!x[1]||show(P.find(p=>p.id===x[1]).wie)||who==="Allen").map(x=>'<li><span class="box" aria-hidden="true"></span><span>'+esc(x[0])+'</span></li>').join("");
 }
 function projects(){
- document.getElementById("projects").innerHTML=P.filter(p=>show(p.wie)).map(p=>{const n=(p.taken||[]).length,d=(p.taken||[]).filter(t=>t.k).length;return '<a class="plink" href="#p-'+p.id+'"><span><b>'+esc(p.naam)+'</b><br><span style="color:var(--soft);font-size:13px">'+esc(p.plaats)+'</span></span><span class="st '+p.st+'">'+esc(p.st)+'</span><span class="pc">'+(n?d+' van '+n+' taken klaar':'takenlijst volgt')+' ›</span></a>'}).join("");
+ document.getElementById("projects").innerHTML=P.filter(p=>show(p.wie)).map(p=>{const n=(p.taken||[]).length,d=(p.taken||[]).filter(t=>stt(p.id,t).k).length;return '<a class="plink" href="#p-'+p.id+'"><span><b>'+esc(p.naam)+'</b><br><span style="color:var(--soft);font-size:13px">'+esc(p.plaats)+'</span></span><span class="st '+p.st+'">'+esc(p.st)+'</span><span class="pc">'+(n?d+' van '+n+' taken klaar':'takenlijst volgt')+' ›</span></a>'}).join("");
 }
 function pview(id){
  const p=P.find(x=>x.id===id); if(!p){location.hash="";return}
@@ -187,10 +200,27 @@ function pview(id){
  h+='<h2>Volgende stap</h2><p>'+esc(p.volgende)+'</p>';
  if(ts.length) h+='<h2>Gepland</h2><ul class="tl">'+ts.map(t=>'<li><span></span><span><b>'+fmt(t[0])+(t[1]?' '+esc(t[1]):'')+'</b> · '+esc(t[3])+'</span></li>').join("")+'</ul>';
  h+='<h2 style="margin-top:18px">Takenlijst</h2>';
- if(p.taken&&p.taken.length){h+='<ul class="tl">'+p.taken.map(t=>'<li><span class="box" aria-hidden="true"'+(t.k?' style="background:var(--navy)"':'')+'></span><span><span class="nr">'+esc(t.n)+'</span>'+esc(t.t)+'</span></li>').join("")+'</ul><p class="note">Afvinken met foto en opmerking komt in de volgende versie.</p>'}
+ if(p.taken&&p.taken.length){const nk=p.taken.filter(t=>stt(id,t).k).length;h+='<p class="note" id="telling">'+nk+' van '+p.taken.length+' klaar'+(API?'':' · afvinken niet beschikbaar')+'</p><ul class="tl tk">'+p.taken.map(t=>{const x=stt(id,t);return '<li data-t="'+esc(t.n)+'"><button type="button" class="cb'+(x.k?' on':'')+'" aria-pressed="'+(x.k?'true':'false')+'" aria-label="Taak '+esc(t.n)+' klaar"></button><span><span class="nr">'+esc(t.n)+'</span>'+esc(t.t)+(x.opm||x.foto?'<span class="meta">'+(x.opm?esc(x.opm):'')+(x.foto?(x.opm?' · ':'')+'foto':'')+(x.ts&&x.ts.length>10?' · '+esc(x.ts.slice(8,10)+'-'+x.ts.slice(5,7)+' '+x.ts.slice(11,16)):x.ts?' · zojuist':'')+'</span>':'')+'<button type="button" class="more">opmerking of foto</button><span class="pan" hidden><textarea rows="2" placeholder="Opmerking (optioneel)"></textarea><label class="fl">Foto (optioneel)<input type="file" accept="image/*" capture="environment"></label><button type="button" class="save">Opslaan</button><span class="msg"></span></span></span></li>'}).join("")+'</ul>'}
  else h+='<p class="miss">'+esc(p.mist||"Takenlijst volgt.")+'</p>';
  document.getElementById("pbody").innerHTML=h;
 }
+let API=null,ST={};
+function stt(p,t){const x=ST[p+"|"+t.n];return x?x:{k:!!t.k}}
+function parseRegels(txt){ST={};(txt||"").split("\n").filter(Boolean).map(l=>l.split("|")).filter(a=>a.length>=7).sort((a,b)=>a[1]<b[1]?-1:1).forEach(a=>{let o="";try{o=decodeURIComponent(a[5])}catch(e){o=a[5]}const k=a[2]+"|"+a[3],prev=ST[k]||{};ST[k]={k:a[4]==="1",opm:o||prev.opm||"",foto:a[6]||prev.foto||"",ts:a[1]}})}
+async function post(fields){const r=await fetch(API.url,{method:"POST",body:new URLSearchParams(Object.assign({token:API.token,wie:API.wie},fields))});const j=await r.json();if(!j.ok)throw new Error("niet ok");return j}
+async function syncStatus(api){if(!api)return;API=api;try{const j=await post({actie:"status"});parseRegels(j.regels);projects();route()}catch(e){const n=document.getElementById("telling");if(n)n.textContent+=" · status niet opgehaald"}}
+function verklein(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=1400,sc=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.72).split(",")[1]);URL.revokeObjectURL(img.src)};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+function stamp(){const d=new Date(),z=n=>String(n).padStart(2,"0");return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+"_"+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())}
+async function bewaar(li,k,opm,file){const pid=location.hash.slice(3),tn=li.dataset.t,msg=li.querySelector(".msg");const f={actie:"vink",p:pid,t:tn,k:k?"1":"0",opm:encodeURIComponent(opm||"")};
+ if(msg){msg.className="msg";msg.textContent="Bezig met versturen…"}
+ try{if(file){f.foto=await verklein(file);f.fotonaam=pid+"_"+tn.replace(/[^a-z0-9]/gi,"")+"_"+stamp()+".jpg"}
+  await post(f);const prev=ST[pid+"|"+tn]||{};ST[pid+"|"+tn]={k:k,opm:opm||prev.opm||"",foto:f.fotonaam||prev.foto||"",ts:"nu"};pview(pid);projects();return true}
+ catch(e){if(msg){msg.className="msg err";msg.textContent="Niet verstuurd. Controleer je verbinding en probeer opnieuw."}return false}}
+document.getElementById("pbody").addEventListener("click",async e=>{const li=e.target.closest("li[data-t]");if(!li||!API)return;
+ if(e.target.closest(".cb")){const b=e.target.closest(".cb");if(b.disabled)return;b.disabled=true;const pid=location.hash.slice(3);const cur=stt(pid,{n:li.dataset.t}).k;const ok=await bewaar(li,!cur,"",null);if(!ok){b.disabled=false;const p=li.querySelector(".pan");p.hidden=false;li.querySelector(".msg").className="msg err";li.querySelector(".msg").textContent="Niet verstuurd. Probeer opnieuw."}return}
+ if(e.target.closest(".more")){li.querySelector(".pan").hidden=!li.querySelector(".pan").hidden;return}
+ if(e.target.closest(".save")){const s=e.target.closest(".save");s.disabled=true;const pid=location.hash.slice(3);const cur=stt(pid,{n:li.dataset.t}).k;const ok=await bewaar(li,cur,li.querySelector("textarea").value.trim(),li.querySelector("input[type=file]").files[0]);if(!ok)s.disabled=false}
+});
 function route(){
  const m=location.hash.match(/^#p-([a-z0-9]+)/);
  document.querySelectorAll(".mainv").forEach(e=>e.hidden=!!m);
@@ -213,7 +243,7 @@ async function start(code){
  try{const d=await open_(code);P=d.P;T=d.T;PREP=d.PREP;
   try{localStorage.setItem("pl_code",code)}catch(x){}
   document.getElementById("sub").textContent="Bijgewerkt "+d.bijgewerkt+" · alleen jouw werken";
-  document.body.classList.remove("locked");document.getElementById("lock").hidden=true;all();return true}
+  document.body.classList.remove("locked");document.getElementById("lock").hidden=true;all();if(d.api)syncStatus(d.api);return true}
  catch(x){return false}
 }
 document.body.classList.add("locked");
