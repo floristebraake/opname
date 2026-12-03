@@ -211,7 +211,7 @@ async function post(fields){const r=await fetch(API.url,{method:"POST",body:new 
 async function syncStatus(api){if(!api)return;API=api;try{const j=await post({actie:"status"});parseRegels(j.regels);projects();route()}catch(e){const n=document.getElementById("telling");if(n)n.textContent+=" · status niet opgehaald"}}
 function verklein(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=1400,sc=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.72).split(",")[1]);URL.revokeObjectURL(img.src)};img.onerror=rej;img.src=URL.createObjectURL(file)})}
 function stamp(){const d=new Date(),z=n=>String(n).padStart(2,"0");return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+"_"+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())}
-async function bewaar(li,k,opm,file){const pid=location.hash.slice(3),tn=li.dataset.t,msg=li.querySelector(".msg");const f={actie:"vink",p:pid,t:tn,k:k?"1":"0",opm:encodeURIComponent(opm||"")};
+async function bewaar(li,k,opm,file){const pid=location.hash.slice(3),tn=li.dataset.t,msg=li.querySelector(".msg");const f={actie:"vink",p:pid,t:tn,k:k?"1":"0",opm:encodeURIComponent(opm||""),map:((P.find(p=>p.id===pid)||{}).map||"")};
  if(msg){msg.className="msg";msg.textContent="Bezig met versturen…"}
  try{if(file){f.foto=await verklein(file);f.fotonaam=pid+"_"+tn.replace(/[^a-z0-9]/gi,"")+"_"+stamp()+".jpg"}
   await post(f);const prev=ST[pid+"|"+tn]||{};ST[pid+"|"+tn]={k:k,opm:opm||prev.opm||"",foto:f.fotonaam||prev.foto||"",ts:"nu"};pview(pid);projects();return true}
