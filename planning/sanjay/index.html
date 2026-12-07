@@ -100,6 +100,7 @@ dt{color:var(--soft)}dd{margin:0}
 .msg{font-size:13px;color:var(--soft)}
 .msg.err{color:var(--red)}
 .miss{border-left:4px solid var(--navy);background:var(--panel);padding:10px 12px;border-radius:4px;margin:10px 0}
+.route{display:inline-block;margin-left:6px;font-weight:600;color:var(--navy);text-decoration:underline;padding:6px 0}
 [hidden]{display:none!important}
 body.locked section{display:none}
 .lock{max-width:420px}
@@ -151,14 +152,15 @@ const COL={Sanjay:"#2b385b",Floris:"#d42d2f",Moh:"#7d8db3","?":"#a7aec0"};
 const STC={loopt:"var(--navy)",gepland:"var(--mid)",voorbereiden:"var(--grey)",wacht:"var(--red)"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const D=s=>new Date(s+"T12:00:00");
+const RT=a=>a?' <a class="route" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(a)+'">Route ›</a>':"";
 const START=D("2026-12-03"),END=D("2026-12-31"),SPAN=(END-START)/864e5;
 const pct=s=>Math.max(0,Math.min(100,(D(s)-START)/864e5/SPAN*100));
-const TODAY="2026-12-03";
+const TODAY=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})();
 const DN=["zo","ma","di","wo","do","vr","za"];
 const fmt=s=>{const d=D(s);return DN[d.getDay()]+" "+d.getDate()+"-"+(d.getMonth()+1)};
 let who="Allen";
 
-const people=["Allen",...new Set([...P.map(p=>p.wie),...T.map(t=>t[2])].filter(w=>w!=="?"))];
+let people=["Allen"];
 const show=w=>who==="Allen"||w===who;
 const chip=w=>'<span class="who" style="background:'+(COL[w]||"#8a9099")+'">'+esc(w==="?"?"ploeg ?":w)+'</span>';
 
@@ -183,7 +185,7 @@ function days(){
  for(let i=0;i<16;i++){const x=new Date(d);x.setDate(d.getDate()+i);if(x.getDay()===0)continue;
   const k=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
   const ts=T.filter(t=>t[0]===k&&show(t[2])).sort((a,b)=>(a[1]||"00")<(b[1]||"00")?-1:1);
-  const body=ts.length?ts.map(t=>'<div class="task"><div class="t">'+esc(t[1]||"hele dag")+'</div><div>'+chip(t[2])+esc(t[3])+(t[4]?'<div class="p">'+esc(P.find(p=>p.id===t[4]).naam)+'</div>':"")+'</div></div>').join(""):'<div class="empty">Nog niets gepland.</div>';
+  const body=ts.length?ts.map(t=>'<div class="task"><div class="t">'+esc(t[1]||"hele dag")+'</div><div>'+chip(t[2])+esc(t[3])+(t[4]?'<div class="p">'+esc(P.find(p=>p.id===t[4]).naam)+RT(t[5]||P.find(p=>p.id===t[4]).route)+'</div>':(t[5]?'<div class="p">'+RT(t[5])+'</div>':""))+'</div></div>').join(""):'<div class="empty">Nog niets gepland.</div>';
   out.push('<details class="day'+(k===TODAY?" today":"")+'"'+(i<3?" open":"")+'><summary><span>'+(k===TODAY?"Vandaag · ":"")+fmt(k)+'</span><span class="cnt">'+ts.length+' taken</span></summary>'+body+'</details>');
  }
  document.getElementById("days").innerHTML=out.join("");
@@ -197,7 +199,7 @@ function projects(){
 function pview(id){
  const p=P.find(x=>x.id===id); if(!p){location.hash="";return}
  const ts=T.filter(t=>t[4]===id).sort((a,b)=>a[0]<b[0]?-1:1);
- let h='<a class="back" href="#">‹ Terug naar overzicht</a><h1 class="ph">'+esc(p.naam)+'</h1><p class="pmeta">'+esc(p.plaats)+' · <span class="st '+p.st+'">'+esc(p.st)+'</span>'+(p.bron?' · uit '+esc(p.bron):'')+'</p>';
+ let h='<a class="back" href="#">‹ Terug naar overzicht</a><h1 class="ph">'+esc(p.naam)+'</h1><p class="pmeta">'+esc(p.plaats)+' · <span class="st '+p.st+'">'+esc(p.st)+'</span>'+(p.bron?' · uit '+esc(p.bron):'')+'</p>'+(p.route?'<p>'+RT(p.route)+'</p>':'');
  h+='<h2>Volgende stap</h2><p>'+esc(p.volgende)+'</p>';
  if(ts.length) h+='<h2>Gepland</h2><ul class="tl">'+ts.map(t=>'<li><span></span><span><b>'+fmt(t[0])+(t[1]?' '+esc(t[1]):'')+'</b> · '+esc(t[3])+'</span></li>').join("")+'</ul>';
  h+='<h2 style="margin-top:18px">Takenlijst</h2>';
@@ -229,7 +231,7 @@ function route(){
  if(m){pview(m[1]);window.scrollTo(0,0)}
 }
 window.addEventListener("hashchange",()=>{if(!document.body.classList.contains("locked"))route()});
-function all(){filters();strip();days();prep();projects();route()}
+function all(){people=["Allen",...new Set([...P.map(p=>p.wie),...T.map(t=>t[2])].filter(w=>w!=="?"))];filters();strip();days();prep();projects();route()}
 document.getElementById("filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;who=b.dataset.w;try{localStorage.setItem("pw_who",who)}catch(err){}all()});
 const enc=x=>new TextEncoder().encode(x);
 const b64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
