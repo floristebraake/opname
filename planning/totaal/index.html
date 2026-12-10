@@ -196,7 +196,7 @@ function filters(){
  document.getElementById("filters").innerHTML=people.map(p=>'<button type="button" aria-pressed="'+(p===who)+'" data-w="'+esc(p)+'">'+esc(p)+'</button>').join("");
 }
 function strip(){
- START=D(TODAY);let e="2026-12-31";P.filter(p=>show(p.wie)).forEach(p=>[p.tot,...(p.fasen||[]).map(f=>f.tot||f.van)].forEach(x=>{if(x&&x>e)e=x}));END=D(e);END.setDate(END.getDate()+3);SPAN=(END-START)/864e5;
+ START=D(TODAY);let e="2026-12-31";P.filter(p=>show(p.wie)).forEach(p=>[p.tot,...(p.fasen||[]).filter(f=>!f.concept).map(f=>f.tot||f.van)].forEach(x=>{if(x&&x>e)e=x}));END=D(e);END.setDate(END.getDate()+3);SPAN=(END-START)/864e5;
  const ticks=[];{const x=D(TODAY);const st=SPAN>40||window.innerWidth<700?14:7;x.setDate(x.getDate()+((8-x.getDay())%7||7));for(;x<END;x.setDate(x.getDate()+st))ticks.push(iso(x))}
  const mk=(d,c)=>d>=TODAY&&D(d)<=END?'<div class="mark" style="left:'+pct(d)+'%;background:'+c+'"></div>':'';
  const marks=mk("2026-12-18","var(--red)")+mk("2027-01-04","var(--grey)")+'<div class="mark" style="left:0;background:var(--navy)"></div>';
@@ -273,10 +273,11 @@ function schema(p){
  let h='<h2>Tijdlijn</h2><div class="sch">';
  if(F.length){let e=F.reduce((m,f)=>(f.tot||f.van)>m?(f.tot||f.van):m,p.tot||TODAY);const a=D(TODAY),b=D(e);const sp=Math.max(1,(b-a)/864e5+1);
   const x=s=>Math.max(0,Math.min(100,(D(s)-a)/864e5/sp*100));
-  h+='<div class="axis"><div></div><div class="track"><span class="tick" style="left:0;transform:none">vandaag</span>'+(p.tot&&p.tot>=TODAY&&p.tot!==e?'<span class="tick" style="left:'+x(p.tot)+'%">'+fmt(p.tot)+'</span>':'')+'<span class="tick" style="right:0;left:auto;transform:none">'+fmt(e)+'</span></div></div>';
+  h+='<div class="axis"><div></div><div class="track"><span class="tick" style="left:0;transform:none">vandaag</span>'+(p.tot&&p.tot>=TODAY&&p.tot!==e&&x(p.tot)>12&&x(p.tot)<88?'<span class="tick" style="left:'+x(p.tot)+'%">'+fmt(p.tot)+'</span>':'')+'<span class="tick" style="right:0;left:auto;transform:none">'+fmt(e)+'</span></div></div>';
   h+=F.map(f=>{const c=OAC[f.oa]||(VG[f.vg]||VG.algemeen)[1],v=f.van>TODAY?f.van:TODAY,l=x(v),w=Math.max(4,x(f.tot||f.van)+100/sp-l);
-   return '<div class="row"><div class="nm">'+esc(f.oa||'')+'<small>'+esc(f.label||'')+' · '+fmt(f.van)+(f.tot&&f.tot!==f.van?' – '+fmt(f.tot):'')+'</small></div><div class="track">'+(p.tot&&p.tot>=TODAY?'<div class="mark" style="left:'+x(p.tot)+'%;background:var(--red)"></div>':'')+'<div class="bar" style="left:'+l+'%;width:'+Math.min(w,100-l)+'%;background:'+c+'">'+esc(f.oa||'')+'</div></div></div>'}).join('');
+   return '<div class="row"><div class="nm">'+esc(f.oa||'')+'<small>'+esc(f.label||'')+' · '+fmt(f.van)+(f.tot&&f.tot!==f.van?' – '+fmt(f.tot):'')+'</small></div><div class="track">'+(p.tot&&p.tot>=TODAY?'<div class="mark" style="left:'+x(p.tot)+'%;background:var(--red)"></div>':'')+'<div class="bar" style="left:'+l+'%;width:'+Math.min(w,100-l)+'%;background:'+c+(f.concept?';opacity:.6;outline:1px dashed #2b385b;outline-offset:-1px':'')+'">'+esc(f.oa||'')+'</div></div></div>'}).join('');
  }
+ if(F.some(f=>f.concept))h+='<p class="note" style="margin:8px 0 0"><span class="oa" style="background:#a7aec0;outline:1px dashed #2b385b"></span> Gestippeld en lichter = conceptplanning, geldt pas na gunning</p>';
  if(O.length)h+='<div class="note" style="margin-top:8px"><b>Datum volgt:</b> '+O.map(f=>'<span class="oa" style="background:'+(OAC[f.oa]||'#8a9099')+'"></span> '+esc(f.oa||'?')+': '+esc(f.label||'')).join(' · ')+'</div>';
  if(!F.length&&!O.length)h+='<p class="note" style="margin:0">Nog geen planning ingevoerd.</p>';
  if(p.tot&&p.tot>=TODAY)h+='<p class="note" style="margin:8px 0 0"><span class="oa" style="background:var(--red)"></span> Moet klaar: <b>'+fmt(p.tot)+'</b>'+(p.doel?' · '+esc(p.doel):'')+'</p>';
