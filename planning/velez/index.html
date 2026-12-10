@@ -175,7 +175,7 @@ function vgVan(t){if(t.vg&&VG[t.vg])return t.vg;if(t.oa==="Velez")return "elektr
 const SOORTEN=[["opmerking","Opmerking"],["af","Onderdeel af"],["fout","Fout hersteld"],["constatering","Constatering"],["meerwerk","Meerwerk"],["vraag","Vraag"],["materiaal","Materiaal nodig"]];
 const MET3=["fout","constatering","meerwerk"];
 function badge(opm){const m=(opm||"").match(/^\[([A-Z ]+)\]\s*/);if(!m)return esc(opm||"");const k=SOORTEN.find(s=>s[1].toUpperCase()===m[1]);const cls=k?k[0]:"";return '<span class="badge '+cls+'">'+esc(m[1].toLowerCase())+'</span>'+esc(opm.slice(m[0].length))}
-const COL={Sanjay:"#2b385b",Floris:"#d42d2f",Lindo:"#b8860b",Moh:"#7d8db3","?":"#a7aec0"};
+const COL={Sanjay:"#2b385b",Floris:"#d42d2f",Lindo:"#b8860b",Byurhan:"#d42d2f",Isus:"#7b4fa0",Moh:"#7d8db3","?":"#a7aec0"};
 const STC={loopt:"var(--navy)",gepland:"var(--mid)",voorbereiden:"var(--grey)",wacht:"var(--red)"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const D=s=>new Date(s+"T12:00:00");
