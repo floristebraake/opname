@@ -117,6 +117,27 @@ dt{color:var(--soft)}dd{margin:0}
 .plg h3{font:700 15px Montserrat,Inter,sans-serif;margin:0 0 6px;display:flex;align-items:center;gap:8px}
 .plg ul{list-style:none;margin:0;padding:0}.plg li{display:grid;grid-template-columns:minmax(80px,30%) 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .plg li:first-child{border-top:0}
+/* v3.1 meerwerk-status: nooit prijzen in de app */
+.mw{display:block;margin-top:6px;padding:6px 10px;border-radius:6px;font-weight:700;font-size:13px}
+.mw.wacht{background:#fff3d6;color:#7a4b00;border:2px solid #e0a100}
+.mw.akkoord{background:#e3f4e4;color:#1d5e22;border:2px solid #2e7d32}
+.mw.nee{background:var(--panel);color:var(--soft);border:2px solid var(--grey)}
+li.mwwacht{background:color-mix(in srgb,#e0a100 8%,transparent)}li.mwakkoord{background:color-mix(in srgb,#2e7d32 8%,transparent)}
+.kant{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.kant button{font:600 14px Inter,sans-serif;border-radius:6px;padding:8px 12px;min-height:40px;cursor:pointer;border:2px solid #2e7d32;background:#2e7d32;color:#fff}.kant button.af{background:var(--bg);color:var(--ink);border-color:var(--grey)}
+.badge.meerwerkakkoord{background:#2e7d32}.badge.meerwerkafgewezen{background:#8a9099}
+/* v3.1 knoppen (11-12-2026, BBN): alles wat klikbaar is ziet eruit als knop */
+.btnl,.nm a,.plg li a{display:inline-flex;align-items:center;gap:4px;background:var(--panel);color:var(--navy);border:2px solid var(--navy);border-radius:6px;padding:5px 10px;font-weight:700;text-decoration:none;min-height:36px;line-height:1.15}
+.nm a::after,.plg li a::after{content:"›";font-size:18px;line-height:1}
+.nm a:active,.plg li a:active,.plink:active,.back:active,.route:active,.more:active,.save:active{transform:translateY(1px)}
+.plink{border:2px solid var(--navy);border-left:8px solid var(--navy);background:var(--panel);box-shadow:0 2px 0 var(--line);cursor:pointer}
+.plink .pc{display:inline-flex;justify-self:start;align-items:center;margin-top:6px;background:#2b385b;color:#fff;font-weight:700;border-radius:6px;padding:6px 12px;font-size:13px}
+.back{background:var(--panel);border:2px solid var(--navy);border-radius:6px;padding:8px 14px;min-height:40px}
+.route{background:#2b385b;color:#fff!important;text-decoration:none;border-radius:6px;padding:6px 12px;margin-left:8px;min-height:36px}
+.more{display:inline-block;text-decoration:none;border:2px solid var(--navy);border-radius:6px;padding:6px 12px;margin-top:8px;min-height:36px;background:var(--bg)}
+.day summary::after,.proj summary::after{content:"▾";color:var(--navy);font-size:18px;transition:transform .15s}
+.day:not([open]) summary::after,.proj:not([open]) summary::after{transform:rotate(-90deg)}
+.proj summary{grid-template-columns:1fr auto auto}
+.nm{min-width:0}.row .nm a{display:block;box-sizing:border-box;max-width:100%;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;font-size:12.5px;padding:4px 7px;min-height:0}
 [hidden]{display:none!important}
     body.locked section{display:none}
     .lock{max-width:420px}
@@ -165,7 +186,9 @@ dt{color:var(--soft)}dd{margin:0}
 
 <script>
 {
-let P=[],T=[],PREP=[],PLOEG=[],LEIDER=false;
+let P=[],T=[],PREP=[],PLOEG=[],LEIDER=false,KANTOOR=false;
+// Nooit prijzen in de app (besluit Floris 11-12-2026): meldingen met bedragen worden geweigerd.
+const GEENPRIJS=/€|\beuro|\beur\b|\bprijs|\bbedrag|\btarief|\bmarge\b|\b\d+[.,]-|\b\d{1,3}(\.\d{3})*,\d{2}\b/i;
 // B · kleurcodes per vakgebied (vast) en per onderaannemer (besluit 9 openstaand: voorstel prototype)
 const VG={sloop:["Sloop","#7f8c8d"],timmer:["Timmer / bouw","#8d6e63"],installatie:["Installatie","#2e7d8a"],elektra:["Elektra","#d4a017"],stuc:["Stuc","#5c6bc0"],schilder:["Schilder","#8e44ad"],tegel:["Tegel","#16a085"],dak:["Dak","#c0392b"],gevel:["Gevel","#a0522d"],afmontage:["Afmontage / oplevering","#2e7d32"],algemeen:["Algemeen","#a7aec0"]};
 const OAC={"RS Bouw":"#2b385b","Velez":"#c9950c","BBN":"#d42d2f","MAS":"#1f8a8a","Isus":"#7b4fa0","Strak":"#5c6bc0","Moh":"#7d8db3","Reza":"#4a6fa5","T Bouw":"#d42d2f","Schilder":"#8e44ad"};
@@ -174,7 +197,8 @@ function vgVan(t){if(t.vg&&VG[t.vg])return t.vg;if(t.oa==="Velez")return "elektr
  for(const [k,re] of r){if(new RegExp(re).test(x))return k}return "algemeen"}
 const SOORTEN=[["opmerking","Opmerking"],["af","Onderdeel af"],["fout","Fout hersteld"],["constatering","Constatering"],["meerwerk","Meerwerk"],["vraag","Vraag"],["materiaal","Materiaal nodig"]];
 const MET3=["fout","constatering","meerwerk"];
-function badge(opm){const m=(opm||"").match(/^\[([A-Z ]+)\]\s*/);if(!m)return esc(opm||"");const k=SOORTEN.find(s=>s[1].toUpperCase()===m[1]);const cls=k?k[0]:"";return '<span class="badge '+cls+'">'+esc(m[1].toLowerCase())+'</span>'+esc(opm.slice(m[0].length))}
+function MWH(x){if(x.mw==="wacht")return '<span class="mw wacht">Meerwerk gemeld · wacht op akkoord kantoor · nog niet uitvoeren</span>'+(KANTOOR?'<span class="kant"><button type="button" class="mwok">Klant akkoord binnen · vrijgeven</button><button type="button" class="af mwnee">Gaat niet door</button></span>':'');if(x.mw==="akkoord")return '<span class="mw akkoord">Meerwerk akkoord · mag worden uitgevoerd</span>';if(x.mw==="nee")return '<span class="mw nee">Meerwerk gaat niet door · niet uitvoeren</span>';return ''}
+function badge(opm){const m=(opm||"").match(/^\[([A-Z ]+)\]\s*/);if(!m)return esc(opm||"");const k=SOORTEN.find(s=>s[1].toUpperCase()===m[1]);const cls=k?k[0]:m[1].toLowerCase().replace(/\s+/g,"");return '<span class="badge '+cls+'">'+esc(m[1].toLowerCase())+'</span>'+esc(opm.slice(m[0].length))}
 const COL={Sanjay:"#2b385b",Floris:"#d42d2f",Lindo:"#b8860b",Byurhan:"#d42d2f",Isus:"#7b4fa0",Moh:"#7d8db3","?":"#a7aec0"};
 const STC={loopt:"var(--navy)",gepland:"var(--mid)",voorbereiden:"var(--grey)",wacht:"var(--red)"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -234,14 +258,14 @@ function pview(id){
  h+='<h2 style="margin-top:18px">Volgende stap</h2><p>'+esc(p.volgende)+'</p>';
  if(ts.length) h+='<h2>Gepland</h2><ul class="tl">'+ts.map(t=>'<li><span></span><span><b>'+fmt(t[0])+(t[1]?' '+esc(t[1]):'')+'</b> · '+esc(t[3])+'</span></li>').join("")+'</ul>';
  h+='<h2 style="margin-top:18px">Takenlijst</h2>';
- if(p.taken&&p.taken.length){const nk=p.taken.filter(t=>stt(id,t).k).length;h+='<p class="note" id="telling">'+nk+' van '+p.taken.length+' klaar'+(API?'':' · afvinken niet beschikbaar')+'</p><ul class="tl tk">'+p.taken.map(t=>{const x=stt(id,t);const vg=vgVan(t),c=VG[vg][1];return '<li data-t="'+esc(t.n)+'" style="border-left-color:'+c+'"><button type="button" class="cb'+(x.k?' on':'')+'" aria-pressed="'+(x.k?'true':'false')+'" aria-label="Taak '+esc(t.n)+' klaar"></button><span><span class="nr">'+esc(t.n)+'</span>'+esc(t.t)+'<span class="vg" style="color:'+c+'">'+VG[vg][0]+'</span>'+(t.oa?'<span class="oa" title="'+esc(t.oa)+'" style="background:'+(OAC[t.oa]||'#8a9099')+'"></span>':'')+(x.wie?'<span class="meta"><b>Uitvoering:</b> '+esc(x.wie)+'</span>':(LEIDER?'<span class="meta">Nog niemand toegewezen</span>':''))+(x.opm||x.foto?'<span class="meta">'+(x.opm?badge(x.opm):'')+(x.foto?(x.opm?' · ':'')+'foto':'')+(x.ts&&x.ts.length>10?' · '+esc(x.ts.slice(8,10)+'-'+x.ts.slice(5,7)+' '+x.ts.slice(11,16)):x.ts?' · zojuist':'')+'</span>':'')+'<button type="button" class="more">'+(LEIDER?'melden, foto of wie':'melden of foto')+'</button><span class="pan" hidden><select class="soort" aria-label="Soort melding">'+SOORTEN.map(s=>'<option value="'+s[0]+'">'+s[1]+'</option>').join('')+'</select><span class="regel" hidden>Meerwerk pas uitvoeren na akkoord van kantoor (behalve bij gevaar of schade).</span><textarea rows="2" placeholder="Toelichting"></textarea><span class="f3"><label>Foto 1 · detail<input type="file" accept="image/*" capture="environment" data-f="detail"></label><label>Foto 2 · afstand<input type="file" accept="image/*" capture="environment" data-f="afstand"></label><label>Foto 3 · overzicht ruimte<input type="file" accept="image/*" capture="environment" data-f="overzicht"></label></span><button type="button" class="save">Versturen</button>'+(LEIDER?'<label class="fl">Wie voert uit? (meerdere namen met komma)<input class="wiein" list="mensen" autocomplete="off" value="'+esc(x.wie||'')+'" style="font:16px Inter,sans-serif;width:100%;padding:8px"></label><button type="button" class="save savewie">Namen opslaan</button>':'')+'<span class="msg"></span></span></span></li>'}).join("")+'</ul>'}
+ if(p.taken&&p.taken.length){const nk=p.taken.filter(t=>stt(id,t).k).length;h+='<p class="note" id="telling">'+nk+' van '+p.taken.length+' klaar'+(API?'':' · afvinken niet beschikbaar')+'</p><ul class="tl tk">'+p.taken.map(t=>{const x=stt(id,t);const vg=vgVan(t),c=VG[vg][1];return '<li data-t="'+esc(t.n)+'"'+(x.mw?' class="mw'+x.mw+'"':'')+' style="border-left-color:'+c+'"><button type="button" class="cb'+(x.k?' on':'')+'" aria-pressed="'+(x.k?'true':'false')+'" aria-label="Taak '+esc(t.n)+' klaar"></button><span><span class="nr">'+esc(t.n)+'</span>'+esc(t.t)+'<span class="vg" style="color:'+c+'">'+VG[vg][0]+'</span>'+(t.oa?'<span class="oa" title="'+esc(t.oa)+'" style="background:'+(OAC[t.oa]||'#8a9099')+'"></span>':'')+(x.wie?'<span class="meta"><b>Uitvoering:</b> '+esc(x.wie)+'</span>':(LEIDER?'<span class="meta">Nog niemand toegewezen</span>':''))+(x.opm||x.foto?'<span class="meta">'+(x.opm?badge(x.opm):'')+(x.foto?(x.opm?' · ':'')+'foto':'')+(x.ts&&x.ts.length>10?' · '+esc(x.ts.slice(8,10)+'-'+x.ts.slice(5,7)+' '+x.ts.slice(11,16)):x.ts?' · zojuist':'')+'</span>':'')+MWH(x)+'<button type="button" class="more">'+(LEIDER?'melden, foto of wie':'melden of foto')+'</button><span class="pan" hidden><select class="soort" aria-label="Soort melding">'+SOORTEN.map(s=>'<option value="'+s[0]+'">'+s[1]+'</option>').join('')+'</select><span class="regel" hidden>Meerwerk pas uitvoeren na akkoord van kantoor (behalve bij gevaar of schade).</span><textarea rows="2" placeholder="Toelichting"></textarea><span class="f3"><label>Foto 1 · detail<input type="file" accept="image/*" capture="environment" data-f="detail"></label><label>Foto 2 · afstand<input type="file" accept="image/*" capture="environment" data-f="afstand"></label><label>Foto 3 · overzicht ruimte<input type="file" accept="image/*" capture="environment" data-f="overzicht"></label></span><button type="button" class="save">Versturen</button>'+(LEIDER?'<label class="fl">Wie voert uit? (meerdere namen met komma)<input class="wiein" list="mensen" autocomplete="off" value="'+esc(x.wie||'')+'" style="font:16px Inter,sans-serif;width:100%;padding:8px"></label><button type="button" class="save savewie">Namen opslaan</button>':'')+'<span class="msg"></span></span></span></li>'}).join("")+'</ul>'}
  else h+='<p class="miss">'+esc(p.mist||"Takenlijst volgt.")+'</p>';
  h+='<datalist id="mensen">'+[...new Set(PLOEG.flatMap(g=>(g.mensen||[]).map(m=>m.naam)))].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>';
  document.getElementById("pbody").innerHTML=h;
 }
 let API=null,ST={};
-function stt(p,t){const x=ST[p+"|"+t.n]||{k:!!t.k};const tw=(t.wie||[]).join(", ");return Object.assign({},x,{wie:x.wie!==undefined?x.wie:tw})}
-function parseRegels(txt){ST={};(txt||"").split("\n").filter(Boolean).map(l=>l.split("|")).filter(a=>a.length>=7).sort((a,b)=>a[1]<b[1]?-1:1).forEach(a=>{let o="";try{o=decodeURIComponent(a[5])}catch(e){o=a[5]}const k=a[2]+"|"+a[3],prev=ST[k]||{};if(o.indexOf("[WIE]")===0){ST[k]=Object.assign({},prev,{k:prev.k!==undefined?prev.k:a[4]==="1",wie:o.slice(5).trim()});return}ST[k]=Object.assign({},prev,{k:a[4]==="1",opm:o||prev.opm||"",foto:a[6]||prev.foto||"",ts:a[1]})})}
+function stt(p,t){const x=Object.assign({mw:t.mw},ST[p+"|"+t.n]||{k:!!t.k});const tw=(t.wie||[]).join(", ");return Object.assign({},x,{wie:x.wie!==undefined?x.wie:tw})}
+function parseRegels(txt){ST={};(txt||"").split("\n").filter(Boolean).map(l=>l.split("|")).filter(a=>a.length>=7).sort((a,b)=>a[1]<b[1]?-1:1).forEach(a=>{let o="";try{o=decodeURIComponent(a[5])}catch(e){o=a[5]}const k=a[2]+"|"+a[3],prev=ST[k]||{};if(o.indexOf("[WIE]")===0){ST[k]=Object.assign({},prev,{k:prev.k!==undefined?prev.k:a[4]==="1",wie:o.slice(5).trim()});return}const mw=o.indexOf("[MEERWERK AKKOORD]")===0?"akkoord":o.indexOf("[MEERWERK AFGEWEZEN]")===0?"nee":o.indexOf("[MEERWERK]")===0?"wacht":prev.mw;ST[k]=Object.assign({},prev,{k:a[4]==="1",opm:o||prev.opm||"",foto:a[6]||prev.foto||"",ts:a[1],mw:mw})})}
 async function post(fields){const r=await fetch(API.url,{method:"POST",body:new URLSearchParams(Object.assign({token:API.token,wie:API.wie},fields))});const j=await r.json();if(!j.ok)throw new Error("niet ok");return j}
 async function syncStatus(api){if(!api)return;API=api;try{const j=await post({actie:"status",wie:api.swie!==undefined?api.swie:api.wie});parseRegels(j.regels);projects();route()}catch(e){const n=document.getElementById("telling");if(n)n.textContent+=" · status niet opgehaald"}}
 function verklein(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=1400,sc=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.72).split(",")[1]);URL.revokeObjectURL(img.src)};img.onerror=rej;img.src=URL.createObjectURL(file)})}
@@ -249,17 +273,25 @@ function stamp(){const d=new Date(),z=n=>String(n).padStart(2,"0");return d.getF
 async function bewaar(li,k,opm,file,lab){const pid=location.hash.slice(3),tn=li.dataset.t,msg=li.querySelector(".msg");const f={actie:"vink",p:pid,t:tn,k:k?"1":"0",opm:encodeURIComponent(opm||""),map:((P.find(p=>p.id===pid)||{}).map||""),mapid:((P.find(p=>p.id===pid)||{}).mapid||"")};
  if(msg){msg.className="msg";msg.textContent="Bezig met versturen…"}
  try{if(file){f.foto=await verklein(file);f.fotonaam=pid+"_"+tn.replace(/[^a-z0-9]/gi,"")+(lab?"_"+lab:"")+"_"+stamp()+".jpg"}
-  await post(f);const prev=ST[pid+"|"+tn]||{};ST[pid+"|"+tn]=Object.assign({},prev,/^\[WIE\]/.test(opm||"")?{wie:opm.slice(5).trim()}:{k:k,opm:opm||prev.opm||"",foto:f.fotonaam||prev.foto||"",ts:"nu"});pview(pid);projects();return true}
+  await post(f);const prev=ST[pid+"|"+tn]||{};ST[pid+"|"+tn]=Object.assign({},prev,/^\[WIE\]/.test(opm||"")?{wie:opm.slice(5).trim()}:{k:k,opm:opm||prev.opm||"",foto:f.fotonaam||prev.foto||"",ts:"nu",mw:/^\[MEERWERK AKKOORD\]/.test(opm||"")?"akkoord":/^\[MEERWERK AFGEWEZEN\]/.test(opm||"")?"nee":/^\[MEERWERK\]/.test(opm||"")?"wacht":prev.mw});pview(pid);projects();return true}
  catch(e){if(msg){msg.className="msg err";msg.textContent="Niet verstuurd. Controleer je verbinding en probeer opnieuw."}return false}}
 document.getElementById("pbody").addEventListener("change",e=>{if(e.target.classList.contains("soort")){const li=e.target.closest("li");li.querySelector(".regel").hidden=e.target.value!=="meerwerk"}});
 document.getElementById("pbody").addEventListener("click",async e=>{const li=e.target.closest("li[data-t]");if(!li||!API)return;
  if(e.target.closest(".cb")){const b=e.target.closest(".cb");if(b.disabled)return;b.disabled=true;const pid=location.hash.slice(3);const cur=stt(pid,{n:li.dataset.t}).k;const ok=await bewaar(li,!cur,"",null);if(!ok){b.disabled=false;const p=li.querySelector(".pan");p.hidden=false;li.querySelector(".msg").className="msg err";li.querySelector(".msg").textContent="Niet verstuurd. Probeer opnieuw."}return}
+ if(e.target.closest(".mwok")||e.target.closest(".mwnee")){if(!KANTOOR)return;const ok_=!!e.target.closest(".mwok");const pid=location.hash.slice(3);const pr=P.find(q=>q.id===pid)||{};
+  if(ok_&&!confirm("Alleen vrijgeven als de klant SCHRIFTELIJK akkoord heeft gegeven op omschrijving en prijs (buiten de app). Vrijgeven?"))return;
+  if(!ok_&&!confirm("Meerwerk op 'gaat niet door' zetten?"))return;
+  const b=e.target.closest("button");b.disabled=true;const cur=stt(pid,{n:li.dataset.t}).k;
+  // regel op naam van de ploegleider/Kantoor, zodat het bord van de ploegleider hem ook ziet (statusfilter = begint met wie)
+  const sv=API.wie;API.wie=(pr.wie&&pr.wie!=="Floris"?pr.wie+"/Kantoor":"Floris");
+  const r=await bewaar(li,cur,ok_?"[MEERWERK AKKOORD] klant akkoord, vrijgegeven door kantoor":"[MEERWERK AFGEWEZEN] gaat niet door",null);API.wie=sv;if(!r)b.disabled=false;return}
  if(e.target.closest(".more")){li.querySelector(".pan").hidden=!li.querySelector(".pan").hidden;return}
  if(e.target.closest(".savewie")){const s=e.target.closest(".savewie");const pid=location.hash.slice(3);const cur=stt(pid,{n:li.dataset.t}).k;const v=li.querySelector(".wiein").value.split(",").map(x=>x.trim()).filter(Boolean).join(", ");s.disabled=true;const ok=await bewaar(li,cur,"[WIE] "+v,null);if(!ok)s.disabled=false;return}
  if(e.target.closest(".save")){const s=e.target.closest(".save");const pid=location.hash.slice(3);const cur=stt(pid,{n:li.dataset.t}).k;
   const so=li.querySelector(".soort").value,lbl=(SOORTEN.find(x=>x[0]===so)||["",""])[1],txt=li.querySelector("textarea").value.trim();
   const fs=[...li.querySelectorAll(".f3 input")].map(i=>[i.files[0],i.dataset.f]).filter(x=>x[0]);const msg=li.querySelector(".msg");
   if(MET3.includes(so)&&fs.length<3){msg.className="msg err";msg.textContent="Bij "+lbl.toLowerCase()+" graag 3 foto's: detail, afstand en overzicht.";return}
+  if(GEENPRIJS.test(txt)){msg.className="msg err";msg.textContent="Geen bedragen of prijzen in de app. Beschrijf alleen wat er is; de prijs regelt kantoor.";return}
   if(so!=="opmerking"&&!txt&&so!=="af"){msg.className="msg err";msg.textContent="Schrijf kort wat er is.";return}
   s.disabled=true;const opm=(so==="opmerking"?"":"["+lbl.toUpperCase()+"] ")+txt;const k=so==="af"?true:cur;
   let ok=await bewaar(li,k,opm,fs[0]?fs[0][0]:null,fs[0]?fs[0][1]:"");
@@ -307,7 +339,7 @@ const enc=x=>new TextEncoder().encode(x);
      return JSON.parse(new TextDecoder().decode(pt));
     }
     async function start(code){
-     try{const d=await open_(code);P=d.P;T=d.T;PREP=d.PREP;PLOEG=d.PLOEG||[];LEIDER=!!d.leider;document.getElementById("titel").textContent=d.titel;document.title=d.titel;
+     try{const d=await open_(code);P=d.P;T=d.T;PREP=d.PREP;PLOEG=d.PLOEG||[];LEIDER=!!d.leider;KANTOOR=!!d.kantoor;document.getElementById("titel").textContent=d.titel;document.title=d.titel;
       try{localStorage.setItem("pl_code"+location.pathname,code)}catch(x){}
       document.getElementById("sub").textContent="Bijgewerkt "+d.bijgewerkt+" · alleen jouw werken";
       document.body.classList.remove("locked");document.getElementById("lock").hidden=true;all();if(d.api)syncStatus(d.api);return true}
